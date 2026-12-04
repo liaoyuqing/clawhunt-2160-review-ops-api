@@ -17,14 +17,14 @@ REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS=30。
 真实末行：
 
     MATRIX_CELLS=21 PASSED=21
-    126 passed in 56.29s
+    126 passed in 50.85s
 
 完整尾部：
 
     ........................................................................ [ 57%]
     ......................................................                   [100%]
     MATRIX_CELLS=21 PASSED=21
-    126 passed in 56.29s
+    126 passed in 50.85s
 
 ## 逐文件用例数
 

@@ -1,0 +1,25 @@
+# 10 离线子集（不连数据库、不读环境变量）
+
+工作目录（cwd）：仓库根目录。
+环境：先清空 DATABASE_URL 与全部 REVIEW_* 变量（env-left=0 已确认），因此本命令
+既不需要 PostgreSQL，也不需要任何配置；缺库/缺变量的用例靠 db 标记被排除。
+
+命令（--offline 关闭 conftest 的环境变量硬检查与迁移/清库夹具；-m "not db" 只选纯逻辑用例）：
+
+    python -m pytest -m "not db" --offline -p no:cacheprovider
+
+退出码：0
+
+真实末行：
+
+    76 passed, 50 deselected in 0.78s
+
+构成：tests/test_state_machine.py 50 + tests/test_config.py 23 +
+tests/test_identity_token.py 2（跨密钥拒绝、缺密钥即 ConfigError）+
+tests/test_permission_matrix.py 1（矩阵格数自检，不请求 client）。
+其余 50 条（tests/test_api.py 20 + tests/test_permission_matrix.py 21 +
+tests/test_identity_token.py 9 条走 TestClient 的用例）需要真库，见 03。
+
+说明：db 标记由 tests/conftest.py 的 pytest_collection_modifyitems 自动追加，
+判据是用例是否请求 client/engine/db/make_draft/app/settings 这些夹具，
+因此新增用例不会漏标，也不需要逐个手写装饰器。

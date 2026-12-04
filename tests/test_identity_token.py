@@ -105,11 +105,17 @@ def test_error_body_does_not_echo_signature_or_key(client):
 
 
 def test_verify_rejects_token_signed_with_another_key():
-    """换一把密钥签出来的令牌同样不通过，说明校验真的用了配置里的密钥。"""
+    """换一把密钥签出来的令牌同样不通过，说明校验真的用了传进来的密钥。
+
+    这里两把密钥都是本用例的局部字面量，只用于证明「签名与密钥绑定」，
+    因此本用例不读环境变量、不需要数据库，可在离线子集里单独跑。
+    """
+    signed_with = "a" * 40
+    verified_with = "b" * 40
     with pytest.raises(InvalidActorTokenError) as excinfo:
         verify_actor_token(
-            sign_actor_token(ACTOR_EMPLOYEE, int(time.time()), "a" * 40),
-            signing_key=signing_key(),
+            sign_actor_token(ACTOR_EMPLOYEE, int(time.time()), signed_with),
+            signing_key=verified_with,
             tolerance_seconds=30,
         )
     assert excinfo.value.code == "INVALID_ACTOR_TOKEN"

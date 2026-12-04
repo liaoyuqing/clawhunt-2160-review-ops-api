@@ -9,6 +9,7 @@ testpaths = ["tests"]
 addopts = "-q"
 markers = [
     "matrix_cell: 权限矩阵的一格（conftest 据此统计格数并在末行打印）",
+    "db: 需要真实 PostgreSQL 与八个环境变量的用例（conftest 自动追加）",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:starlette.testclient",

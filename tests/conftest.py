@@ -36,7 +36,29 @@ from tests.constants import (  # noqa: F401  (夹具消费方需要这些常量)
 )
 
 
+#: 一旦用例请求这些夹具，就意味着要连真实 PostgreSQL 并读八个环境变量。
+DB_FIXTURES = frozenset({"settings", "engine", "app", "client", "db", "make_draft"})
+
+
+def pytest_collection_modifyitems(config, items):
+    """给需要数据库的用例自动打 db 标记，离线子集用 -m "not db" 排除它们。"""
+    for item in items:
+        if DB_FIXTURES.intersection(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.db)
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--offline",
+        action="store_true",
+        default=False,
+        help="只跑不依赖数据库与外部配置的纯逻辑用例：不读环境变量，也不连库",
+    )
+
+
 def pytest_configure(config):
+    if config.getoption("--offline"):
+        return
     missing = [name for name in REQUIRED if not (os.environ.get(name) or "").strip()]
     if missing:
         raise pytest.UsageError("测试需要以下环境变量: " + ", ".join(missing))
@@ -73,10 +95,16 @@ def engine(settings):
 
 
 @pytest.fixture(scope="session", autouse=True)
-def migrated(engine, settings):
+def migrated(request):
+    """全量用例前跑一次迁移；--offline 下完全不触碰数据库。"""
+    if request.config.getoption("--offline"):
+        yield
+        return
+
     from alembic import command
     from alembic.config import Config
 
+    request.getfixturevalue("engine")
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
     command.upgrade(cfg, "head")
@@ -84,10 +112,15 @@ def migrated(engine, settings):
 
 
 @pytest.fixture(autouse=True)
-def clean_db(migrated, engine):
-    """每个用例开始前清空业务表，避免用例之间互相污染。"""
+def clean_db(request):
+    """每个用例开始前清空业务表，避免用例之间互相污染；--offline 下跳过。"""
+    if request.config.getoption("--offline"):
+        yield
+        return
+
     from sqlalchemy import text
 
+    engine = request.getfixturevalue("engine")
     with engine.begin() as conn:
         conn.execute(text("TRUNCATE review_draft_action, review_draft CASCADE"))
     yield

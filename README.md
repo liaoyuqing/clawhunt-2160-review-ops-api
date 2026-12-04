@@ -128,10 +128,22 @@ actor_id / org_id / site_id / roles。换成真实服务时只需替换该类的
 测试需要 8 个环境变量（见第 5 节），缺失时 pytest 直接报 UsageError 并列出缺项，
 不会静默跳过。
 
+### 7.1 离线自检（不连数据库、不读环境变量）
+
+    python -m pytest -m "not db" --offline
+    python scripts/offline_check.py
+
+第一条跑 76 条纯逻辑用例：--offline 关掉环境变量硬检查与迁移 / 清库夹具，
+-m "not db" 只选不请求 client / engine 的用例；第二条只依赖标准库，断言状态机
+9 组合法迁移、21 格权限矩阵、8 个必填变量缺失即 ConfigError、令牌签名错误与过期
+两条拒绝路径，末行打印 OFFLINE CHECK: PASS。需要 PostgreSQL 的 50 条由
+tests/conftest.py 自动打 db 标记，去掉 --offline 即恢复 126 条全量。
+
 ## 8. 测试结果
 
-最近一次在本机 PostgreSQL 16 上全量运行：119 passed，末行
-MATRIX_CELLS=21 PASSED=21。逐条命令与真实末行见 docs/checks/。
+最近一次在本机 PostgreSQL 16 上全量运行：126 passed，末行
+MATRIX_CELLS=21 PASSED=21；离线子集 76 passed, 50 deselected，自检脚本
+OFFLINE CHECK: PASS。逐条命令与真实末行见 docs/checks/（01–09 需库，10–11 离线）。
 反向对照（改坏权限矩阵、去掉乐观锁条件更新、把验签改成恒真）均为先变红、
 还原后变绿。
 

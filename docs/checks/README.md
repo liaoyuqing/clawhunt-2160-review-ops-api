@@ -15,5 +15,7 @@ postgresql+psycopg://<user>:<secret>@<db-host>:<port>/clawhunt2160_test，
 | 07 | 07-reverse-control.md | 反向对照：改坏权限矩阵 | 126 passed in 56.29s（还原后） | 0 |
 | 08 | 08-lock-reverse-control.md | 反向对照：去掉乐观锁行数检查 | 126 passed in 56.29s（还原后） | 0 |
 | 09 | 09-identity-reverse-control.md | 反向对照：把验签改成恒真 | 126 passed in 56.29s（还原后） | 0 |
+| 10 | 10-offline-subset.log | 离线子集：不连库、不读环境变量 | 76 passed, 50 deselected in 0.78s | 0 |
+| 11 | 11-offline-check.log | 离线自检脚本四条契约 | OFFLINE CHECK: PASS | 0 |
 
 三条反向对照的「改坏」分支退出码均为 1，变红用例数分别是 4 / 1 / 7。
