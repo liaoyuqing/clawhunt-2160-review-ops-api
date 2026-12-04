@@ -6,11 +6,14 @@ postgresql+psycopg://<user>:<secret>@<db-host>:<port>/clawhunt2160_test，
 
 | 编号 | 文件 | 验证内容 | 末行 | 退出码 |
 | --- | --- | --- | --- | --- |
-| 01 | 01-config-guard.md | 配置缺失即失败、无默认值 | CONFIG_CASES=3 UNEXPECTED=0 | 0 |
-| 02 | 02-migration.md | Alembic 迁移到 head | 0001_initial (head) | 0 |
-| 03 | 03-pytest-full.md | 全量测试 | 106 passed in 49.45s | 0 |
+| 01 | 01-config-guard.md | 八个必填变量缺失/非法即失败、无默认值 | CONFIG_CASES=5 UNEXPECTED=0 | 0 |
+| 02 | 02-migration.md | Alembic 迁移四步 | 0001_initial (head) | 0 |
+| 03 | 03-pytest-full.md | 全量测试 | 126 passed in 56.29s | 0 |
 | 04 | 04-matrix-cells.md | 权限矩阵格数 | ALLOWED=16 DENIED=5 | 0 |
 | 05 | 05-openapi.md | OpenAPI 导出 | OPENAPI_WRITTEN=openapi.json | 0 |
-| 06 | 06-ascii-path.md | ASCII 路径复跑 | 106 passed in 47.34s | 0 |
-| 07 | 07-reverse-control.md | 反向对照：改坏权限矩阵 | 106 passed in 49.45s | 0 |
-| 08 | 08-lock-reverse-control.md | 反向对照：去掉乐观锁条件更新 | 106 passed in 49.45s | 0 |
+| 06 | 06-ascii-path.md | ASCII 路径复跑 | 126 passed in 45.49s | 0 |
+| 07 | 07-reverse-control.md | 反向对照：改坏权限矩阵 | 126 passed in 56.29s（还原后） | 0 |
+| 08 | 08-lock-reverse-control.md | 反向对照：去掉乐观锁行数检查 | 126 passed in 56.29s（还原后） | 0 |
+| 09 | 09-identity-reverse-control.md | 反向对照：把验签改成恒真 | 126 passed in 56.29s（还原后） | 0 |
+
+三条反向对照的「改坏」分支退出码均为 1，变红用例数分别是 4 / 1 / 7。

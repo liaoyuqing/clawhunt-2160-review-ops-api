@@ -23,7 +23,13 @@ REQUIRED_ENV_VARS: tuple[str, ...] = (
     "REVIEW_CONTENT_SCHEMA_FILE",
     "REVIEW_PAGE_SIZE",
     "REVIEW_MAX_PAGE_SIZE",
+    "REVIEW_ACTOR_SIGNING_KEY",
+    "REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS",
 )
+
+
+MIN_SIGNING_KEY_LENGTH = 32
+MAX_CLOCK_TOLERANCE_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,8 @@ class Settings:
     content_schema_file: Path
     page_size: int
     max_page_size: int
+    actor_signing_key: str
+    actor_clock_tolerance_seconds: int
 
     def describe(self) -> dict[str, str]:
         """给启动日志用的安全摘要：不包含任何连接串内容。"""
@@ -45,6 +53,8 @@ class Settings:
             "content_schema_file": self.content_schema_file.name,
             "page_size": str(self.page_size),
             "max_page_size": str(self.max_page_size),
+            "actor_token": "hmac-sha256",
+            "actor_clock_tolerance_seconds": str(self.actor_clock_tolerance_seconds),
         }
 
 
@@ -92,6 +102,25 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             f"REVIEW_PAGE_SIZE({page_size}) 不能大于 REVIEW_MAX_PAGE_SIZE({max_page_size})"
         )
 
+    # 签名密钥只从环境变量读；长度不足直接拒绝启动，而不是悄悄截断或补默认值。
+    signing_key = (source["REVIEW_ACTOR_SIGNING_KEY"] or "").strip()
+    if len(signing_key) < MIN_SIGNING_KEY_LENGTH:
+        raise ConfigError(
+            "REVIEW_ACTOR_SIGNING_KEY 长度必须 >= "
+            + str(MIN_SIGNING_KEY_LENGTH)
+            + " 个字符，当前 "
+            + str(len(signing_key))
+        )
+
+    tolerance = _read_int(source, "REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS")
+    if tolerance < 1 or tolerance > MAX_CLOCK_TOLERANCE_SECONDS:
+        raise ConfigError(
+            "REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS 必须在 1.."
+            + str(MAX_CLOCK_TOLERANCE_SECONDS)
+            + " 之间，收到 "
+            + str(tolerance)
+        )
+
     return Settings(
         database_url=(source["DATABASE_URL"] or "").strip(),
         iam_mode=iam_mode,
@@ -99,4 +128,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         content_schema_file=schema_file,
         page_size=page_size,
         max_page_size=max_page_size,
+        actor_signing_key=signing_key,
+        actor_clock_tolerance_seconds=tolerance,
     )

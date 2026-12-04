@@ -5,6 +5,10 @@
 app.deps 不变。桩目录文件由环境变量 REVIEW_IAM_STUB_FILE 指定，缺失即
 app.config.ConfigError。
 
+这个文件只提供 org / site / roles 这类「数据域与角色」信息，**不参与验签**。
+调用方是不是本人由 app.identity 的 HMAC 令牌单独判定，因此读到或改到桩文件
+并不能造出一个未签名的有效身份。
+
 桩文件结构（JSON）形如：
     {"users": [{"actor_id": "...", "display_name": "...", "org_id": "...",
                 "site_id": "...", "roles": ["employee"]}]}

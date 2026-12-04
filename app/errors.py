@@ -36,6 +36,23 @@ class UnauthenticatedError(ApiError):
         super().__init__(401, "UNAUTHENTICATED", message, detail)
 
 
+class InvalidActorTokenError(ApiError):
+    """调用方令牌格式不对或签名不通过。
+
+    错误详情里不出现期望签名、时间戳或密钥，避免把校验细节回显给调用方。
+    """
+
+    def __init__(self, message: str = "调用方令牌无效", detail: dict[str, Any] | None = None) -> None:
+        super().__init__(401, "INVALID_ACTOR_TOKEN", message, detail)
+
+
+class ActorTokenExpiredError(ApiError):
+    """调用方令牌超出允许的时钟容差。"""
+
+    def __init__(self, message: str = "调用方令牌已过期", detail: dict[str, Any] | None = None) -> None:
+        super().__init__(401, "ACTOR_TOKEN_EXPIRED", message, detail)
+
+
 class VersionConflictError(ApiError):
     """乐观锁冲突：请求带的 lock_version 与库里的不一致。"""
 

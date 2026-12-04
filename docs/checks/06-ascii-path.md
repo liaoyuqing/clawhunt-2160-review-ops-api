@@ -5,20 +5,20 @@
 命令：
 
     if (Test-Path C:\tmp\v2160) { Remove-Item -Recurse -Force C:\tmp\v2160 }
-    New-Item -ItemType Directory -Force -Path C:\tmp\v2160 | Out-Null
-    Copy-Item -Path <仓库根>\* -Destination C:\tmp\v2160 -Recurse -Force
+    robocopy <仓库根> C:\tmp\v2160 /MIR /XD .git __pycache__ .pytest_cache
     cd C:\tmp\v2160
     python -m pytest -p no:cacheprovider
 
 输出：
 
-    COPIED_FILES=66
-    ........................................................................ [ 67%]
-    ..................................                                       [100%]
+    COPIED=53
+    ........................................................................ [ 57%]
+    ......................................................                   [100%]
     MATRIX_CELLS=21 PASSED=21
-    106 passed in 47.34s
+    126 passed in 45.49s
 
-末行：106 passed in 47.34s
+末行：126 passed in 45.49s
 退出码：0
 
-说明：把整个工程复制到纯 ASCII 路径后全量复跑，与中文路径下的结果一致。
+说明：把整个工程（53 个受管文件）复制到纯 ASCII 路径后全量复跑，用例数与末行
+和中文路径下的 126 passed 一致，说明中文路径没有引入导入或编码差异。

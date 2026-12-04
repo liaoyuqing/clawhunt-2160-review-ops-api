@@ -20,6 +20,8 @@ REQUIRED = (
     "REVIEW_CONTENT_SCHEMA_FILE",
     "REVIEW_PAGE_SIZE",
     "REVIEW_MAX_PAGE_SIZE",
+    "REVIEW_ACTOR_SIGNING_KEY",
+    "REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS",
 )
 
 from tests.constants import (  # noqa: F401  (夹具消费方需要这些常量)
@@ -159,7 +161,10 @@ def make_draft(db):
 
 @pytest.fixture()
 def headers():
+    """统一的请求头构造：用例只说「谁」，签名与时间戳由 tests.helpers 负责。"""
+    from tests.helpers import actor_headers
+
     def _headers(actor_id: str) -> dict[str, str]:
-        return {"X-Review-Actor": actor_id}
+        return actor_headers(actor_id)
 
     return _headers

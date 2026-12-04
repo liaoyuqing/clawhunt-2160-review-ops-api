@@ -9,23 +9,23 @@ sys.path.insert(0, str(ROOT))
 
 from app.config import ConfigError, load_settings
 
+BASE_ENV = {
+    "DATABASE_URL": "postgresql+psycopg://svc@db/appdb",
+    "REVIEW_IAM_MODE": "stub",
+    "REVIEW_IAM_STUB_FILE": "fixtures/iam_stub.json",
+    "REVIEW_CONTENT_SCHEMA_FILE": "fixtures/content_schema.json",
+    "REVIEW_PAGE_SIZE": "20",
+    "REVIEW_MAX_PAGE_SIZE": "100",
+    "REVIEW_ACTOR_SIGNING_KEY": "local-probe-signing-key-2160-not-a-secret",
+    "REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS": "30",
+}
+
 CASES = [
     ("全部缺失", {}),
-    ("仅缺 DATABASE_URL", {
-        "REVIEW_IAM_MODE": "stub",
-        "REVIEW_IAM_STUB_FILE": "fixtures/iam_stub.json",
-        "REVIEW_CONTENT_SCHEMA_FILE": "fixtures/content_schema.json",
-        "REVIEW_PAGE_SIZE": "20",
-        "REVIEW_MAX_PAGE_SIZE": "100",
-    }),
-    ("page_size 非整数", {
-        "DATABASE_URL": "postgresql+psycopg://svc@db/appdb",
-        "REVIEW_IAM_MODE": "stub",
-        "REVIEW_IAM_STUB_FILE": "fixtures/iam_stub.json",
-        "REVIEW_CONTENT_SCHEMA_FILE": "fixtures/content_schema.json",
-        "REVIEW_PAGE_SIZE": "abc",
-        "REVIEW_MAX_PAGE_SIZE": "100",
-    }),
+    ("仅缺 DATABASE_URL", {k: v for k, v in BASE_ENV.items() if k != "DATABASE_URL"}),
+    ("page_size 非整数", dict(BASE_ENV, REVIEW_PAGE_SIZE="abc")),
+    ("签名密钥过短", dict(BASE_ENV, REVIEW_ACTOR_SIGNING_KEY="k" * 31)),
+    ("时钟容差越界", dict(BASE_ENV, REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS="301")),
 ]
 
 

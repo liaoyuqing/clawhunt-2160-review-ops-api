@@ -62,6 +62,8 @@ MATRIX_CELLS / PASSED 供核对。
 | 状态码 | code | 场景 |
 | --- | --- | --- |
 | 401 | UNAUTHENTICATED | 请求头缺失身份或桩目录里查不到 |
+| 401 | INVALID_ACTOR_TOKEN | 令牌格式不对，或签名与声明不匹配 |
+| 401 | ACTOR_TOKEN_EXPIRED | 令牌时间戳超出允许的时钟容差 |
 | 403 | FORBIDDEN | 角色无权执行该动作 |
 | 404 | NOT_FOUND | 资源不存在，或不在本 org / 本 site 数据域内 |
 | 409 | VERSION_CONFLICT | lock_version 与库中当前值不一致 |
@@ -80,9 +82,27 @@ MATRIX_CELLS / PASSED 供核对。
 | REVIEW_CONTENT_SCHEMA_FILE | 内容 JSON Schema 路径 |
 | REVIEW_PAGE_SIZE | 默认每页条数 |
 | REVIEW_MAX_PAGE_SIZE | 每页条数上限 |
+| REVIEW_ACTOR_SIGNING_KEY | 调用方令牌的 HMAC 密钥，长度必须 >= 32，无默认值 |
+| REVIEW_ACTOR_CLOCK_TOLERANCE_SECONDS | 令牌时钟容差，取值 1..300 秒 |
 
 缺任何一项、或取值非法，app/config.py 都会抛 ConfigError 让进程启动失败，
 不会带着猜测的默认值跑起来。
+
+## 5.1 调用方身份怎么验
+
+请求头 X-Review-Actor 是单头自证格式，三段用点号分隔：
+
+    <actor_id>.<ts>.<sig>
+
+ts 是 unix 秒；sig 是 HMAC_SHA256(REVIEW_ACTOR_SIGNING_KEY, actor_id + "|" + ts)
+的小写 hex。校验顺序是格式 -> 时钟容差 -> 签名，签名用 hmac.compare_digest
+做常量时间比对；任何一步不过都是 401，响应体里不回显期望签名或密钥。
+
+只带 actor_id 的明文头一律 401，不会退化成「相信调用方自报身份」。验签通过后
+才去 S2-IAM 接口桩里查 org / site / roles，因此桩文件本身不构成身份凭据。
+
+签名密钥只从环境变量读，代码里没有默认值；令牌的签发与吊销仍属于 S2-IAM，
+本工单只做校验侧。
 
 ## 6. 依赖对接点（S2-IAM）
 
@@ -91,7 +111,8 @@ app/iam.py 的 StubIdentityService：从 REVIEW_IAM_STUB_FILE 指向的 JSON 读
 actor_id / org_id / site_id / roles。换成真实服务时只需替换该类的 resolve 实现，
 调用方 app/deps.py 的 get_principal 不变。
 
-调用方身份通过请求头 X-Review-Actor 传入（真实环境下由网关注入并校验）。
+调用方身份通过请求头 X-Review-Actor 传入并**在本服务内验签**（见 5.1）；
+真实环境下令牌由 S2-IAM 或网关注入。
 
 ## 7. 运行与测试
 
@@ -104,14 +125,15 @@ actor_id / org_id / site_id / roles。换成真实服务时只需替换该类的
 
     uvicorn app.main:app --host <监听地址> --port <端口>
 
-测试需要 6 个环境变量（见第 5 节），缺失时 pytest 直接报 UsageError 并列出缺项，
+测试需要 8 个环境变量（见第 5 节），缺失时 pytest 直接报 UsageError 并列出缺项，
 不会静默跳过。
 
 ## 8. 测试结果
 
-最近一次在本机 PostgreSQL 16 上全量运行：106 passed，末行
+最近一次在本机 PostgreSQL 16 上全量运行：119 passed，末行
 MATRIX_CELLS=21 PASSED=21。逐条命令与真实末行见 docs/checks/。
-反向对照（改坏权限矩阵、去掉乐观锁条件更新）均为先变红、还原后变绿。
+反向对照（改坏权限矩阵、去掉乐观锁条件更新、把验签改成恒真）均为先变红、
+还原后变绿。
 
 ## 9. 数据
 
