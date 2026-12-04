@@ -1,0 +1,15 @@
+[project]
+name = "clawhunt-2160-review-ops-api"
+version = "1.0.0"
+description = "会员空间平台复核操作接口（工单 2160）"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "matrix_cell: 权限矩阵的一格（conftest 据此统计格数并在末行打印）",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.testclient",
+]

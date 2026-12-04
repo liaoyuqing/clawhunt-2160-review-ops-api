@@ -1,0 +1,32 @@
+{
+  "users": [
+    {
+      "actor_id": "3f1c9a20-7d41-4c88-9b02-1a2b3c4d5e01",
+      "display_name": "复核专员甲",
+      "org_id": "8c1f0a33-2b6d-4f77-9a05-5d6e7f8a9b01",
+      "site_id": "1e2d3c4b-5a69-4878-9901-23456789abcd",
+      "roles": ["employee"]
+    },
+    {
+      "actor_id": "3f1c9a20-7d41-4c88-9b02-1a2b3c4d5e02",
+      "display_name": "主管乙",
+      "org_id": "8c1f0a33-2b6d-4f77-9a05-5d6e7f8a9b01",
+      "site_id": "1e2d3c4b-5a69-4878-9901-23456789abcd",
+      "roles": ["supervisor"]
+    },
+    {
+      "actor_id": "3f1c9a20-7d41-4c88-9b02-1a2b3c4d5e03",
+      "display_name": "网关管理员丙",
+      "org_id": "8c1f0a33-2b6d-4f77-9a05-5d6e7f8a9b01",
+      "site_id": "1e2d3c4b-5a69-4878-9901-23456789abcd",
+      "roles": ["gateway_admin"]
+    },
+    {
+      "actor_id": "3f1c9a20-7d41-4c88-9b02-1a2b3c4d5e04",
+      "display_name": "邻站员工丁",
+      "org_id": "8c1f0a33-2b6d-4f77-9a05-5d6e7f8a9b01",
+      "site_id": "9b8a7c6d-5e4f-4321-8765-fedcba987654",
+      "roles": ["employee"]
+    }
+  ]
+}
