@@ -53,9 +53,40 @@ def load_in_scope(session: Session, principal: Principal, draft_id: uuid.UUID) -
 
 
 def check_lock_version(draft: ReviewDraft, provided: int) -> None:
-    """乐观锁校验；不一致返回 409 VERSION_CONFLICT。"""
+    """乐观锁前置校验；不一致返回 409 VERSION_CONFLICT。
+
+    这一步只是让绝大多数冲突在写库前就带着准确 detail 返回。真正的并发安全
+    由 bump_version 的条件更新兜底：两个请求同时读到同一个版本时，只有一个
+    能命中 WHERE lock_version = ?，另一个 rowcount 为 0，同样返回 409。
+    """
     if provided != draft.lock_version:
         raise VersionConflictError(expected=draft.lock_version, provided=provided)
+
+
+def bump_version(session: Session, draft: ReviewDraft, provided: int, **values: Any) -> None:
+    """以条件更新推进 lock_version，避免并发下的丢失更新。
+
+    同时更新 lock_version 与本次要写的列，WHERE 带上旧版本号：只有命中一行的
+    请求才算成功，其余请求一律 409 VERSION_CONFLICT。
+    """
+    from sqlalchemy import update
+
+    stmt = (
+        update(ReviewDraft)
+        .where(
+            ReviewDraft.id == draft.id,
+            ReviewDraft.lock_version == provided,
+            ReviewDraft.deleted_at.is_(None),
+        )
+        .values(lock_version=provided + 1, **values)
+    )
+    result = session.execute(stmt)
+    if result.rowcount != 1:
+        session.refresh(draft)
+        raise VersionConflictError(expected=draft.lock_version, provided=provided)
+    draft.lock_version = provided + 1
+    for key, value in values.items():
+        setattr(draft, key, value)
 
 
 def require_role(principal: Principal, action: str) -> None:
@@ -245,9 +276,13 @@ def patch_content(
 
     validate_content(content, schema)
 
-    draft.current_content = content
-    draft.lock_version = draft.lock_version + 1
-    draft.updated_by = principal.actor_id
+    bump_version(
+        session,
+        draft,
+        lock_version,
+        current_content=content,
+        updated_by=principal.actor_id,
+    )
     session.add(
         ReviewDraftAction(
             org_id=draft.org_id,
@@ -283,9 +318,13 @@ def perform_action(
 
     from_status = draft.status
     to_status = target_status(action)
-    draft.status = to_status
-    draft.lock_version = draft.lock_version + 1
-    draft.updated_by = principal.actor_id
+    bump_version(
+        session,
+        draft,
+        lock_version,
+        status=to_status,
+        updated_by=principal.actor_id,
+    )
 
     session.add(
         ReviewDraftAction(

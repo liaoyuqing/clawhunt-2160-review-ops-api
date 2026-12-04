@@ -258,6 +258,63 @@ def test_full_state_machine_lifecycle(client, headers, make_draft):
     assert [item["lock_version_after"] for item in detail["timeline"]] == [2, 3, 4, 5]
 
 
+def test_concurrent_writers_only_one_wins(engine, make_draft):
+    """两个会话同时持有同一版本号时，只有一个能推进状态。
+
+    这不是「传错版本号」的构造用例，而是真实并发语义：两个 session 都读到
+    lock_version=1，先提交的赢，后提交的条件更新命中 0 行，必须 409。
+    """
+    import pytest as _pytest
+
+    from app.db import build_session_factory
+    from app.errors import VersionConflictError
+    from app.iam import Principal
+    from app.models import ReviewDraft
+    from app.services import review
+
+    draft = make_draft(status=state.STATUS_PENDING_REVIEW, created_by=uuid.uuid4())
+    factory = build_session_factory(engine)
+    first, second = factory(), factory()
+    try:
+        principal = Principal(
+            actor_id=uuid.uuid4(),
+            display_name="并发用例",
+            org_id=draft.org_id,
+            site_id=draft.site_id,
+            roles=frozenset({"supervisor"}),
+        )
+
+        a = first.get(ReviewDraft, draft.id)
+        b = second.get(ReviewDraft, draft.id)
+        assert a.lock_version == 1 and b.lock_version == 1
+
+        review.perform_action(
+            first, principal, a, state.ACTION_SUBMIT_FOR_APPROVAL, 1, "先到的请求"
+        )
+        first.commit()
+
+        # 后到者此时内存里仍是 pending_review + lock_version=1：
+        # 状态机同样放行 submit_for_approval，但条件更新命中 0 行，
+        # 必须在写库处拦下，否则就是一次静默的丢失更新。
+        with _pytest.raises(VersionConflictError):
+            review.perform_action(
+                second,
+                principal,
+                b,
+                state.ACTION_SUBMIT_FOR_APPROVAL,
+                1,
+                "后到的请求",
+            )
+        second.rollback()
+
+        second.expire_all()
+        assert second.get(ReviewDraft, draft.id).lock_version == 2
+        assert second.get(ReviewDraft, draft.id).status == state.STATUS_PENDING_APPROVAL
+    finally:
+        first.close()
+        second.close()
+
+
 def test_invalid_state_is_409(client, headers, make_draft):
     draft = make_draft(status=state.STATUS_DRAFT, created_by=uuid.uuid4())
     response = client.post(

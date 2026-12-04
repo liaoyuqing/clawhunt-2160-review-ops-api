@@ -109,8 +109,9 @@ actor_id / org_id / site_id / roles。换成真实服务时只需替换该类的
 
 ## 8. 测试结果
 
-最近一次在本机 PostgreSQL 16 上全量运行：83 passed，末行
+最近一次在本机 PostgreSQL 16 上全量运行：106 passed，末行
 MATRIX_CELLS=21 PASSED=21。逐条命令与真实末行见 docs/checks/。
+反向对照（改坏权限矩阵、去掉乐观锁条件更新）均为先变红、还原后变绿。
 
 ## 9. 数据
 
