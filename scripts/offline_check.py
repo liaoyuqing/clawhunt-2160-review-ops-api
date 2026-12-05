@@ -62,12 +62,30 @@ def check_matrix() -> None:
         "gateway_admin": {"confirm": True, "submit_for_approval": True, "approve": True,
                           "return": True, "reject": True, "withdraw": True, "adopt": True},
     }
-    cells = sum(len(row) for row in expected.values())
-    check("cells=21", cells == 21)
+    cells = permissions.MATRIX_CELL_COUNT
+    check("cells=28", cells == 28)
     check("matrix matches signed-off table", permissions.matrix() == expected)
-    allowed = sum(1 for row in expected.values() for ok in row.values() if ok)
+    cross_site_ok = all(
+        permissions.expected_status(permissions.ROLE_OTHER_SITE, action)
+        == permissions.STATUS_NOT_FOUND
+        for action in permissions.ACTIONS
+    )
+    check("other-site row expects 404", cross_site_ok)
+    allowed = sum(
+        1 for _, _, status in permissions.matrix_cells()
+        if status == permissions.STATUS_ALLOWED
+    )
+    denied = sum(
+        1 for _, _, status in permissions.matrix_cells()
+        if status == permissions.STATUS_FORBIDDEN
+    )
+    not_found = sum(
+        1 for _, _, status in permissions.matrix_cells()
+        if status == permissions.STATUS_NOT_FOUND
+    )
     section("[2/4] permission matrix", str(cells) + " cells (allow "
-            + str(allowed) + " / deny " + str(cells - allowed) + ")")
+            + str(allowed) + " / deny " + str(denied) + " / not_found "
+            + str(not_found) + ")")
 
 
 def check_config() -> None:

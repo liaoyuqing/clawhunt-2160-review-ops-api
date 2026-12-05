@@ -12,12 +12,12 @@
 
 真实末行：
 
-    76 passed, 50 deselected in 0.78s
+    76 passed, 57 deselected in 0.53s
 
 构成：tests/test_state_machine.py 50 + tests/test_config.py 23 +
 tests/test_identity_token.py 2（跨密钥拒绝、缺密钥即 ConfigError）+
 tests/test_permission_matrix.py 1（矩阵格数自检，不请求 client）。
-其余 50 条（tests/test_api.py 20 + tests/test_permission_matrix.py 21 +
+其余 57 条（tests/test_api.py 20 + tests/test_permission_matrix.py 28 +
 tests/test_identity_token.py 9 条走 TestClient 的用例）需要真库，见 03。
 
 说明：db 标记由 tests/conftest.py 的 pytest_collection_modifyitems 自动追加，

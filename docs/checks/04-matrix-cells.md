@@ -11,12 +11,16 @@
     | 普通员工 | 允许 | 允许 | 403 | 403 | 403 | 允许 | 403 |
     | 主管 | 允许 | 允许 | 允许 | 允许 | 允许 | 403 | 允许 |
     | 网关管理员 | 允许 | 允许 | 允许 | 允许 | 允许 | 允许 | 允许 |
+    | 其他 site 的员工 | 404 | 404 | 404 | 404 | 404 | 404 | 404 |
 
-    MATRIX_CELLS=21
-    ALLOWED=16 DENIED=5
+    MATRIX_CELLS=28
+    ALLOWED=16 DENIED=5 NOT_FOUND=7
 
-末行：ALLOWED=16 DENIED=5
+末行：ALLOWED=16 DENIED=5 NOT_FOUND=7
 退出码：0
 
-说明：3 角色 x 7 动作 = 21 格，与 tests/test_permission_matrix.py 参数化出的
-21 个用例一一对应，也与 README 第 3 节的表格同源。
+说明：4 行 x 7 动作 = 28 格，与 tests/test_permission_matrix.py 参数化出的
+28 个用例一一对应，也与 README 第 3 节的表格同源。前三行是权限判定（16 允许 /
+5 拒绝）；「其他 site 的员工」一行刻意不走权限判定：服务先把草稿按 org+site 过滤，
+跨 site 的行根本查不出来，于是 7 个动作一律 404 而不是 403，也不泄漏该 id 在
+别的 site 存在。

@@ -9,7 +9,7 @@
 完整输出：
 
     [1/4] state machine: 7 actions, 9 legal, 7 illegal ... OK
-    [2/4] permission matrix: 21 cells (allow 16 / deny 5) ... OK
+    [2/4] permission matrix: 28 cells (allow 16 / deny 5 / not_found 7) ... OK
     [3/4] config guard: 8 required vars, missing -> ConfigError ... OK
     [4/4] actor token: tampered signature and expired token both rejected ... OK
     OFFLINE CHECK: PASS
@@ -21,3 +21,4 @@
 判据：四条契约任一不满足时脚本打印 FAIL 明细并以 1 退出，末行变为 OFFLINE CHECK: FAIL。
 脚本只 import app.state / app.permissions / app.config / app.identity / app.errors，
 这五个模块只用标准库，因此本脚本可以在任何装了 Python 3.11 的机器上直接跑。
+矩阵一项会断言 28 格、其他 site 员工一行 7 个动作全 404，再按状态码统计允许/拒绝/未找到。

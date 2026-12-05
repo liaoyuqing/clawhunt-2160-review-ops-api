@@ -23,12 +23,12 @@
 
 末行：
 
-    1 failed, 1 passed, 18 deselected in 5.39s
+    1 failed, 1 passed, 18 deselected in 9.53s
 
 失败用例：
 
     FAILED tests/test_api.py::test_concurrent_writers_only_one_wins
-    E  Failed: DID NOT RAISE <class "app.errors.VersionConflictError">
+    E  Failed: DID NOT RAISE <class 'app.errors.VersionConflictError'>
 
 退出码：1
 
@@ -43,8 +43,8 @@
 
     python -m pytest -p no:cacheprovider
 
-    MATRIX_CELLS=21 PASSED=21
-    126 passed in 56.29s
+    MATRIX_CELLS=28 PASSED=28
+    133 passed in 16.78s
 
-末行：126 passed in 56.29s
+末行：133 passed in 16.78s
 退出码：0

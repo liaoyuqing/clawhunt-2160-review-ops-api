@@ -29,7 +29,7 @@
 
 末行：
 
-    7 failed, 4 passed in 7.28s
+    7 failed, 4 passed in 53.02s
 
 变红的用例（原期望 401，缺陷版返回 200 或不再抛错）：
 
@@ -55,14 +55,14 @@
 
 把校验代码改回原样后运行同一组用例：
 
-    11 passed in 5.51s
+    11 passed in 23.48s
 
 再跑全量：
 
-    MATRIX_CELLS=21 PASSED=21
-    126 passed in 56.29s
+    MATRIX_CELLS=28 PASSED=28
+    133 passed in 24.26s
 
-末行：126 passed in 56.29s
+末行：133 passed in 24.26s
 退出码：0
 
 ## 结论

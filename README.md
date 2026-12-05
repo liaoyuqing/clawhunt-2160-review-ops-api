@@ -41,21 +41,23 @@ OpenAPI 文档：docs/openapi.json，由 scripts/dump_openapi.py 生成；服务
 
 ## 3. 权限矩阵
 
-矩阵是 3 个角色 × 7 个动作 = 21 格。下表由 scripts/render_matrix.py 从
-app/permissions.py 渲染，文档与代码同源：
+矩阵是 4 行 × 7 个动作 = 28 格：三个可登录角色，加上「其他 site 的员工」。
+下表由 scripts/render_matrix.py 从 app/permissions.py 渲染，文档与代码同源：
 
 | 角色 \ 动作 | 确认 | 提交审批 | 审批通过 | 退回 | 驳回 | 撤回 | 采纳 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 普通员工 | 允许 | 允许 | 403 | 403 | 403 | 允许 | 403 |
 | 主管 | 允许 | 允许 | 允许 | 允许 | 允许 | 403 | 允许 |
 | 网关管理员 | 允许 | 允许 | 允许 | 允许 | 允许 | 允许 | 允许 |
+| 其他 site 的员工 | 404 | 404 | 404 | 404 | 404 | 404 | 404 |
 
-21 格中 16 格允许、5 格拒绝。每一格都有独立测试，见
+28 格中 16 格允许、5 格拒绝、7 格跨 site 返回 404。每一格都有独立测试，见
 tests/test_permission_matrix.py；用例按 role-action 参数化，末行打印
-MATRIX_CELLS / PASSED 供核对。
+MATRIX_CELLS=28 / PASSED=28 供核对。
 
-第四类身份「其他 site 的员工」不属于矩阵格：它撞的是数据域隔离，期望结果是
-404 而不是 403，由 tests/test_api.py 的验收标准 2 用例覆盖。
+「其他 site 的员工」这一行撞的是数据域隔离而不是角色权限：请求先按 org + site
+查草稿，查不到就直接 404 NOT_FOUND，不会走到权限判定，所以期望是 404 而不是 403。
+该行 7 个动作各有一条参数化用例，与其余 21 格一起计入 28 格。
 
 ## 4. 错误码
 
@@ -135,14 +137,14 @@ actor_id / org_id / site_id / roles。换成真实服务时只需替换该类的
 
 第一条跑 76 条纯逻辑用例：--offline 关掉环境变量硬检查与迁移 / 清库夹具，
 -m "not db" 只选不请求 client / engine 的用例；第二条只依赖标准库，断言状态机
-9 组合法迁移、21 格权限矩阵、8 个必填变量缺失即 ConfigError、令牌签名错误与过期
-两条拒绝路径，末行打印 OFFLINE CHECK: PASS。需要 PostgreSQL 的 50 条由
-tests/conftest.py 自动打 db 标记，去掉 --offline 即恢复 126 条全量。
+9 组合法迁移、28 格权限矩阵、8 个必填变量缺失即 ConfigError、令牌签名错误与过期
+两条拒绝路径，末行打印 OFFLINE CHECK: PASS。需要 PostgreSQL 的 57 条由
+tests/conftest.py 自动打 db 标记，去掉 --offline 即恢复 133 条全量。
 
 ## 8. 测试结果
 
-最近一次在本机 PostgreSQL 16 上全量运行：126 passed，末行
-MATRIX_CELLS=21 PASSED=21；离线子集 76 passed, 50 deselected，自检脚本
+最近一次在本机 PostgreSQL 16 上全量运行：133 passed，末行
+MATRIX_CELLS=28 PASSED=28；离线子集 76 passed, 57 deselected，自检脚本
 OFFLINE CHECK: PASS。逐条命令与真实末行见 docs/checks/（01–09 需库，10–11 离线）。
 反向对照（改坏权限矩阵、去掉乐观锁条件更新、把验签改成恒真）均为先变红、
 还原后变绿。

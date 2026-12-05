@@ -16,7 +16,7 @@
 
 末行：
 
-    4 failed, 122 passed in 51.10s
+    4 failed, 129 passed in 25.62s
 
 失败用例：
 
@@ -31,21 +31,22 @@
 
 改回原集合后运行全量测试：
 
-    MATRIX_CELLS=21 PASSED=21
-    126 passed in 56.29s
+    MATRIX_CELLS=28 PASSED=28
+    133 passed in 23.33s
 
-末行：126 passed in 56.29s
+末行：133 passed in 23.33s
 退出码：0
 
 ## 观察到的真实缺陷与修正
 
-第一轮改坏时，参数化矩阵测试仍然全绿（MATRIX_CELLS=21 PASSED=21），
+第一轮改坏时，参数化矩阵测试仍然全绿（MATRIX_CELLS=28 PASSED=28），
 因为它从 app/permissions.py 取期望值，改坏源等于同时改了期望，属于自洽性
 检查而非正确性检查。这正是反向对照的价值：它暴露了单靠参数化矩阵测试守不住
 权限声明。
 
-因此补充了 tests/test_state_machine.py 里的 EXPECTED_MATRIX：21 格逐格手写的
-绝对期望值，与 permissions.matrix() 整体比对，另有 21 个单格断言。补上之后
-同样的改坏会让 4 个用例变红，还原即恢复全绿。
+因此补充了 tests/test_state_machine.py 里的 EXPECTED_MATRIX：三个权限角色的
+21 格逐格手写的绝对期望值，与 permissions.matrix() 整体比对，另有 21 个单格断言。
+补上之后同样的改坏会让 4 个用例变红，还原即恢复全绿；新增的「其他 site 的员工」
+一行由参数化用例直接断言 404，不参与这 21 格绝对期望表。
 
 结论：矩阵测试（自洽）与绝对期望表（正确性）必须并存，缺一不可。
